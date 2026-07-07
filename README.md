@@ -43,38 +43,43 @@ logic with no policy controls or audit trail.
 ## Install
 
 ```bash
-npx skills add DGuedz/x402-payment-skill
+git clone https://github.com/DGuedz/x402-payment-skill
+cd x402-payment-skill
+bash install.sh          # copies the skill into ~/.claude/skills (or $SOLANA_AI_KIT_PATH)
 ```
 
-Or clone directly:
+Verify it works — runs the full lifecycle in dry_run, moves no funds, needs no infra:
 
 ```bash
-git clone https://github.com/DGuedz/x402-payment-skill
-```
-
-Add to your `CLAUDE.md` or agent configuration:
-
-```
-/skills add ./x402-payment-skill
+npm test                  # smoke: lifecycle + proof bundle + telemetry assertions
+node bin/x402-run.mjs      # run the driver directly
 ```
 
 ---
 
 ## Usage
 
-### Dry Run (safe, no real tx)
+This skill is **executable**, not just documentation. `bin/x402-run.mjs` runs the real
+lifecycle and emits an auditable proof bundle plus telemetry (`logs/x402_telemetry.jsonl`).
 
-```
-Use x402-payment-skill to simulate paying 0.50 USDC to <recipient> for <API>.
-Mode: dry_run.
+### Dry run (safe, no funds move — default)
+
+```bash
+node bin/x402-run.mjs
+# intent -> policy -> proof -> x402 (ensaio) -> proof bundle -> PASS
 ```
 
-### Real Settlement
+### Real settlement (guarded)
 
+```bash
+export API_GATEWAY_URL=...           # x402 settlement gateway
+export X402_RECIPIENT_WALLET=...     # allowlisted recipient
+export X402_HUMAN_APPROVAL_TOKEN=... # hard HITL gate — refuses to move funds without it
+node bin/x402-run.mjs --real
 ```
-Use x402-payment-skill to pay 0.50 USDC to <recipient> for <API>.
-Mode: real. Request human approval first.
-```
+
+Without the approval token, `--real` **blocks** (exit 4) before any funds move.
+Over budget or missing recipient **blocks** at the policy gate (exit 3).
 
 ---
 
@@ -82,6 +87,12 @@ Mode: real. Request human approval first.
 
 ```
 x402-payment-skill/
+├── bin/
+│   └── x402-run.mjs                ← executable lifecycle driver (dry_run + --real)
+├── lib/
+│   └── telemetry.mjs               ← self-contained, fail-safe event emitter
+├── test/
+│   └── smoke.sh                    ← runs lifecycle, asserts bundle + telemetry
 ├── skill/
 │   ├── SKILL.md                    ← entry point, progressive routing
 │   └── docs/
