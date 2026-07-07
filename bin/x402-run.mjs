@@ -6,13 +6,13 @@
 //
 // Two modes, chosen automatically by what is reachable and what flags are set:
 //   dry_run  (default) — no funds move. Builds a real SHA-256 hash chain locally,
-//                        or drives live MIND endpoints in ensaio if they are up.
+//                        or drives live MIND endpoints in rehearsal if they are up.
 //                        simulated=true. Safe to run anywhere, no infra needed.
 //   real     (--real)  — requires API_GATEWAY_URL + X402_RECIPIENT_WALLET and a
 //                        human-approval token. Never auto-executes without them.
 //
 // Honesty rule (mirrors MIND dogfood_cycle): an outcome is only reported as REAL
-// (simulated=false) when a real paymentRef exists. No paymentRef -> ENSAIO. Never
+// (simulated=false) when a real paymentRef exists. No paymentRef -> rehearsal. Never
 // fabricates a proof or a payment.
 
 import { createHash } from "node:crypto";
@@ -111,8 +111,8 @@ async function main() {
   const providedRef = env("X402_PAYMENT_REF", "");
   const rpcUrl = env("X402_RPC_URL", "https://api.devnet.solana.com");
   if (providedRef) {
-    // Arco liquidado fora (ex: Solana Pay / engine externa). A skill NAO confia cego:
-    // re-verifica a assinatura on-chain antes de marcar simulated=false.
+    // Settlement done externally (e.g. Solana Pay / external engine). The skill does
+    // not trust it blindly: it re-verifies the signature on-chain before simulated=false.
     const v = await jfetch(rpcUrl, {
       method: "POST",
       headers: { "content-type": "application/json" },
@@ -130,7 +130,7 @@ async function main() {
       log("5 x402", `paymentRef verificado on-chain (${st.confirmationStatus}): ${providedRef}`);
     } else {
       reasonCodes.push("RC_PAYMENT_REF_UNVERIFIED");
-      log("5 x402", `paymentRef NAO confirmado on-chain — tratando como ENSAIO`);
+      log("5 x402", `paymentRef not confirmed on-chain — treating as rehearsal`);
     }
   } else if (REAL && GATEWAY && RECIPIENT) {
     const pay = await jfetch(`${GATEWAY}/v1/payment/x402`, {
@@ -153,7 +153,7 @@ async function main() {
   if (paymentRef) log("5 x402", `paymentRef=${paymentRef}`);
   else {
     reasonCodes.push("RC_NO_REAL_SETTLEMENT");
-    log("5 x402", "no real rail — ENSAIO (no funds moved)");
+    log("5 x402", "no real rail — rehearsal (no funds moved)");
   }
 
   const simulated = !paymentRef;
@@ -183,7 +183,7 @@ async function main() {
   console.log(JSON.stringify(bundle, null, 2));
   console.log(
     simulated
-      ? "\nRESULT: ENSAIO (simulated=true). No funds moved. For a REAL arc: --real + API_GATEWAY_URL + X402_RECIPIENT_WALLET + X402_HUMAN_APPROVAL_TOKEN."
+      ? "\nRESULT: REHEARSAL (simulated=true). No funds moved. For a REAL arc: --real + API_GATEWAY_URL + X402_RECIPIENT_WALLET + X402_HUMAN_APPROVAL_TOKEN."
       : "\nRESULT: REAL settlement. intent -> policy -> proof -> x402 -> bundle closed with a real paymentRef."
   );
   console.log("PASS");

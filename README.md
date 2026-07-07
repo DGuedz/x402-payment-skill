@@ -66,7 +66,7 @@ lifecycle and emits an auditable proof bundle plus telemetry (`logs/x402_telemet
 
 ```bash
 node bin/x402-run.mjs
-# intent -> policy -> proof -> x402 (ensaio) -> proof bundle -> PASS
+# intent -> policy -> proof -> x402 (rehearsal) -> proof bundle -> PASS
 ```
 
 ### Real settlement (guarded)

@@ -28,6 +28,13 @@ on-chain, confirm the transaction, and produce an auditable proof bundle.
 | Proof bundle and receipt format | [proof-bundle.md](docs/proof-bundle.md) |
 | RPC reliability and fallback | [rpc-reliability.md](docs/rpc-reliability.md) |
 | Human approval gate (HITL) | [human-approval.md](docs/human-approval.md) |
+| Security rails (mandatory) | [../rules/security-rails.md](../rules/security-rails.md) |
+
+## Security
+
+This skill moves funds. Before running `--real`, load
+[rules/security-rails.md](../rules/security-rails.md): value-movement gates,
+prompt-injection defense, and the reason-code contract are mandatory, not advisory.
 
 ## Quick Start
 
